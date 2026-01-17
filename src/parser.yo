@@ -1,0 +1,31 @@
+%{
+#include <stdio.h>
+#include <stdlib.h>
+
+extern int yylex(void);
+void yyerror(const char *s) {
+    fprintf(stderr, "Parser Error: %s\n", s);
+}
+%}
+
+/* BISON DECLARATIONS */
+%union {
+    char *str;  // We'll use this for identifier names
+}
+// Tokens that carry a string value (the identifier's name)
+%token <str> IDENTIFIER
+// Tokens that just need to exist (no extra data)
+%token TYPE LPAREN RPAREN LBRACE RBRACE
+
+%start program
+
+%%
+
+/* GRAMMAR RULES */
+program:
+    program:
+    TYPE IDENTIFIER LPAREN RPAREN LBRACE RBRACE
+{
+        printf("Found function: %s\n", $2);
+        free($2); // We strdup'ed it, so we must free it
+};

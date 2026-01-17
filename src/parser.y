@@ -1,38 +1,71 @@
 %{
-#include<stdio.h>
-#include<stdlib.h>
-#include<string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "libparse.h"
 
 extern int yylex(void);
-void yyerror(const char*s) {
-fprintf(stderr, "Parser Error: %s\n", s);
+void yyerror(const char *s) {
+    fprintf(stderr, "Parser Error: %s\n", s);
 }
+
+DepGraph g;
+char current_function[64] = "";
 %}
 
-/* BISON DECLARATIONS */
-%union{
-char *str;
+%union {
+    char *str;
+    int  num;
 }
-%token<str> IDENTIFIER
-%token TYPE LPAREN RPAREN LBRACE RBRACE
+%token <str> IDENTIFIER
+%token <num> NUMBER
+%token TYPE LPAREN RPAREN LBRACE RBRACE RETURN SEMICOLON
+
+%type <num> expression
+
 %start program
 
 %%
 
-/* GRAMMAR RULES */
 program:
-TYPE IDENTIFIER LPAREN RPAREN LBRACE RBRACE
-{
-printf("Found function: %s\n", $2);
-free($2);
-}
-;
+    functions
+    ;
+
+functions:
+    function
+    | functions function
+    ;
+
+function:
+    TYPE IDENTIFIER LPAREN RPAREN LBRACE
+    {
+        graph_add_function(&g, $2);
+        strcpy(current_function, $2);
+        free($2);
+    }
+    statements RBRACE
+    {
+        strcpy(current_function, "");
+    }
+    ;
+
+statements:
+    | statements statement
+    ;
+
+statement:
+    RETURN expression SEMICOLON
+    | IDENTIFIER LPAREN RPAREN SEMICOLON
+    {
+        if (strlen(current_function) > 0) {
+            graph_add_dependency(&g, current_function, $1);
+        }
+        free($1);
+    }
+    ;
+
+expression:
+    NUMBER
+    ;
 
 %%
-
-int main() {
-printf("Parser starting. Looking for a function.\n");
-yyparse();
-printf("Parser finished.\n");
-return 0;
-}

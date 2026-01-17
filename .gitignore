@@ -1,0 +1,7 @@
+*.o
+*.a
+test_program
+src/parser.tab.*
+src/lex.yy.c
+test_input.c
+*.swp
